@@ -1,5 +1,10 @@
-import { ethers } from "ethers";
-import { coinNameToTypeMap } from "@ensdomains/address-encoder";
+import { createPublicClient, hexToBytes, http, type HttpTransport } from "viem";
+import { mainnet } from "viem/chains";
+import { normalize } from "viem/ens";
+import {
+  coinNameToTypeMap,
+  getCoderByCoinType,
+} from "@ensdomains/address-encoder";
 import { BaseResolver, CoinType } from "../types";
 import { ENSOptions } from "./types";
 import { getTLD } from "../utils";
@@ -9,7 +14,9 @@ class ENSResolver implements BaseResolver {
 
   name: string;
 
-  ENSProvider: ethers.providers.JsonRpcProvider;
+  ENSProvider: ReturnType<
+    typeof createPublicClient<HttpTransport, typeof mainnet>
+  >;
 
   constructor(options: ENSOptions) {
     this.options = options;
@@ -17,34 +24,45 @@ class ENSResolver implements BaseResolver {
   }
 
   public async init(): Promise<void> {
-    this.ENSProvider = new ethers.providers.JsonRpcProvider({
-      url: this.options.node,
-      headers: {
-        "user-agent": "enkrypt/name-resolver",
-      },
+    this.ENSProvider = createPublicClient({
+      chain: mainnet,
+      transport: http(this.options.node, {
+        fetchOptions: {
+          headers: {
+            "user-agent": "enkrypt/name-resolver",
+          },
+        },
+      }),
     });
   }
 
   public async resolveReverseName(address: string): Promise<string | null> {
-    const nameAddress = await this.ENSProvider.lookupAddress(address);
-    if (nameAddress) return nameAddress;
-    return null;
+    return this.ENSProvider.getEnsName({ address: address as `0x${string}` });
   }
 
   public async resolveAddress(
     name: string,
     coin: CoinType = "ETH",
   ): Promise<string | null> {
-    const resolver = await this.ENSProvider.getResolver(name);
-    if (resolver) {
-      return resolver
-        .getAddress(coinNameToTypeMap[coin.toLowerCase()])
-        .then((address) => {
-          if (address) return address;
-          return null;
-        });
+    let normalizedName: string;
+    try {
+      normalizedName = normalize(name);
+    } catch {
+      return null; // not a valid ENS name
     }
-    return null;
+    const coinType: number =
+      coinNameToTypeMap[coin.toLowerCase()] ?? coinNameToTypeMap.eth;
+    if (coinType === coinNameToTypeMap.eth) {
+      return this.ENSProvider.getEnsAddress({ name: normalizedName });
+    }
+    // records for other coins are stored as raw bytes
+    const record = await this.ENSProvider.getEnsAddress({
+      name: normalizedName,
+      coinType: BigInt(coinType),
+    });
+    return record
+      ? getCoderByCoinType(coinType).encode(hexToBytes(record))
+      : null;
   }
 
   // eslint-disable-next-line class-methods-use-this

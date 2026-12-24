@@ -37,9 +37,9 @@ describe("Name Resolver resolving", () => {
       },
     });
     let name = await resolver.resolveReverseName(
-      "0xe5dc07bdcdb8c98850050c7f67de7e164b1ea391",
+      "0xd8da6bf26964af9d7eed9e03e53415d37aa96045",
     );
-    expect(name).to.be.eq("kvhnuke.eth");
+    expect(name).to.be.eq("vitalik.eth");
     name = await resolver.resolveReverseName(
       "0xb5932a6b7d50a966aec6c74c97385412fb497540",
     );
