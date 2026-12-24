@@ -9,6 +9,15 @@ import { BaseResolver, CoinType } from "../types";
 import { ENSOptions } from "./types";
 import { getTLD } from "../utils";
 
+// Callers pass their network name as the coin, and for some networks (BNB, AVAX)
+// that is another chain's record. Coins not listed here resolve to null, so
+// callers fall back to the ETH address.
+const NON_ETH_COIN_TYPES: number[] = [
+  coinNameToTypeMap.btc,
+  coinNameToTypeMap.ltc,
+  coinNameToTypeMap.doge,
+];
+
 class ENSResolver implements BaseResolver {
   options: ENSOptions;
 
@@ -55,6 +64,7 @@ class ENSResolver implements BaseResolver {
     if (coinType === coinNameToTypeMap.eth) {
       return this.ENSProvider.getEnsAddress({ name: normalizedName });
     }
+    if (!NON_ETH_COIN_TYPES.includes(coinType)) return null;
     // records for other coins are stored as raw bytes
     const record = await this.ENSProvider.getEnsAddress({
       name: normalizedName,
