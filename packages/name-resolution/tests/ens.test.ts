@@ -60,6 +60,16 @@ describe("ENS Name resolving", () => {
     expect(address).to.be.eq(null);
   });
 
+  it("it should support two-letter TLDs", () => {
+    const resolver = new ENSResolver({
+      node: "https://nodes.mewapi.io/rpc/eth",
+    });
+    expect(resolver.isSupportedName("vitalik.eth")).to.be.eq(true);
+    expect(resolver.isSupportedName("ses.fkey.id")).to.be.eq(true);
+    expect(resolver.isSupportedName("a.co")).to.be.eq(true);
+    expect(resolver.isSupportedName("vitalik")).to.be.eq(false);
+  });
+
   it("it should only return valid P2PKH, P2SH and SegWit v0 records", async () => {
     const resolver = new ENSResolver({
       node: "https://nodes.mewapi.io/rpc/eth",

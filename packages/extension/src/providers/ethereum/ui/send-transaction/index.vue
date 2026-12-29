@@ -704,7 +704,8 @@ const inputAddressTo = async (text: string) => {
         props.network.provider as string,
       )
       .then(resolved => {
-        if (resolved) {
+        // ignore the result if the input changed during the lookup
+        if (resolved && addressTo.value === text) {
           addressTo.value = resolved;
         }
       });

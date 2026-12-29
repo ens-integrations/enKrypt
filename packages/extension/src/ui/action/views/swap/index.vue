@@ -411,7 +411,8 @@ const inputAddress = (text: string) => {
         props.network.provider as string,
       )
       .then(resolved => {
-        if (resolved) {
+        // ignore the result if the input changed during the lookup
+        if (resolved && address.value === enteredAddress) {
           inputAddress(resolved);
         }
       });
@@ -422,6 +423,7 @@ const inputAddress = (text: string) => {
   } catch {
     address.value = text;
   }
+  const enteredAddress = address.value;
   isValidToAddress();
 };
 

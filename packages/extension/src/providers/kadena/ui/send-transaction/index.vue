@@ -401,7 +401,8 @@ const inputAddressTo = (text: string) => {
     nameResolver
       .resolveName(text, [props.network.name as CoinType])
       .then(resolved => {
-        if (resolved) {
+        // ignore the result if the input changed during the lookup
+        if (resolved && addressTo.value === text) {
           addressTo.value = resolved;
         }
       });

@@ -140,7 +140,7 @@ class ENSResolver implements BaseResolver {
 
   // eslint-disable-next-line class-methods-use-this
   public isSupportedName(name: string): boolean {
-    return getTLD(name).length > 2;
+    return getTLD(name).length > 1;
   }
 }
 
